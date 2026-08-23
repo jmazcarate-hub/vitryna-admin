@@ -18,7 +18,7 @@ async function loadSpam() {
   el.innerHTML = '<div class="spinner"></div>';
   try {
     const snap = await db.collection('Publicaciones').orderBy('timestamp', 'desc').limit(1000).get();
-    todasPubsSpam = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    todasPubsSpam = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(p => !p.spam_descartado);
     await renderSpam();
 
     if (!document.getElementById('filtros-spam-tiempo')._bound) {
@@ -236,7 +236,10 @@ function renderFilaIncidenciaSpam(inc) {
       ${escapeHtml(actual.titulo) || '—'}<br><span style="font-size:0.72rem;color:var(--text-3)">${formatDateHoraSpam(actual.timestamp)}</span>
     </td>
     <td>${motivos}</td>
-    <td><button class="btn-sm danger" onclick="eliminarPubSpam('${actual.id}', this)">Eliminar nueva</button></td>
+    <td style="white-space:nowrap;">
+      <button class="btn-sm" onclick="marcarRevisadoSpam('${actual.id}', this)" title="No es spam de verdad — no volverá a salir en este listado">No es spam</button>
+      <button class="btn-sm danger" onclick="eliminarPubSpam('${actual.id}', this)">Eliminar nueva</button>
+    </td>
   </tr>`;
 }
 
@@ -257,6 +260,22 @@ async function enviarAvisoSpam(comercioId, btn) {
     btn.disabled = false;
     btn.textContent = 'Enviar aviso';
     toast('Error al enviar: ' + (e.message || e), 'error');
+  }
+}
+
+async function marcarRevisadoSpam(id, btn) {
+  if (!confirm('¿Marcar esta publicación como revisada?\n\nNo volverá a salir en este listado, aunque siga pareciendo sospechosa según los filtros.')) return;
+  btn.disabled = true;
+  btn.textContent = 'Marcando...';
+  try {
+    await db.collection('Publicaciones').doc(id).update({ spam_descartado: true });
+    todasPubsSpam = todasPubsSpam.filter(p => p.id !== id);
+    toast('Marcada como revisada', 'success');
+    renderSpam();
+  } catch (e) {
+    btn.disabled = false;
+    btn.textContent = 'No es spam';
+    toast('Error al marcar: ' + (e.message || e), 'error');
   }
 }
 
