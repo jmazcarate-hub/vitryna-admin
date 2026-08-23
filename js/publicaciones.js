@@ -10,7 +10,7 @@ async function loadPublicaciones() {
     const configDoc = await db.collection('config').doc('parametros').get();
     diasVidaPub = configDoc.exists ? (configDoc.data().dias_vida_publicacion || 7) : 7;
 
-    const snap = await db.collection('Publicaciones').orderBy('timestamp', 'desc').limit(500).get();
+    const snap = await db.collection('Publicaciones').orderBy('timestamp', 'desc').get();
     todasPubs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     renderPubs();
 

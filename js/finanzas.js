@@ -254,7 +254,6 @@ async function loadFinanzas() {
     // Cargar facturas
     const facSnap = await db.collection('facturas')
       .orderBy('fecha', 'desc')
-      .limit(200)
       .get();
 
     const tfEl = document.getElementById('tabla-facturas-fin');

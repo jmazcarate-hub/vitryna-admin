@@ -261,7 +261,7 @@ async function eliminarCaptacionUI(id, email) {
 async function cargarCaptaciones() {
   const el = document.getElementById('tabla-captaciones');
   try {
-    const snap = await db.collection('captaciones').orderBy('fecha_registro', 'desc').limit(500).get();
+    const snap = await db.collection('captaciones').orderBy('fecha_registro', 'desc').get();
     todasCaptaciones = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
     renderCaptaciones();
   } catch (e) {
