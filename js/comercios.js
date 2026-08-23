@@ -74,6 +74,7 @@ async function loadComercios() {
     if (!document.getElementById('search-comercios')._bound) {
       document.getElementById('search-comercios').addEventListener('input', renderComercios);
       document.getElementById('search-comercios')._bound = true;
+      document.getElementById('min-seguidores-comercios').addEventListener('input', renderComercios);
       document.querySelectorAll('#filtros-comercios .filter-chip').forEach(chip => {
         chip.addEventListener('click', () => {
           document.querySelectorAll('#filtros-comercios .filter-chip').forEach(c => c.classList.remove('active'));
@@ -104,6 +105,12 @@ function badgeBoost(val, color) {
 
 function renderComercios() {
   const q = document.getElementById('search-comercios').value.toLowerCase();
+  // '' -> sin filtro (cualquier valor no numérico, incluido vacío, se ignora).
+  // Filtro independiente de los chips de plan/estado -- se combina con
+  // cualquiera de ellos y con la búsqueda por texto, igual que ya hace la
+  // búsqueda con los chips.
+  const minSeguidoresRaw = document.getElementById('min-seguidores-comercios').value;
+  const minSeguidores = minSeguidoresRaw === '' ? null : parseInt(minSeguidoresRaw, 10);
   const ahora = new Date();
   const lista = todosComercios.filter(c => {
     const plan = c.plan_suscripcion || 'free';
@@ -118,18 +125,20 @@ function renderComercios() {
     if (filtroCom === 'con-boosts24h' && !((c.boosts_24h || 0) > 0)) return false;
     if (filtroCom === 'saturados'     && !c.saturado) return false;
     if (filtroCom === 'sin-verificar' && c.email_verificado !== false) return false;
+    if (minSeguidores !== null && !Number.isNaN(minSeguidores) && (c.seguidores_count || 0) <= minSeguidores) return false;
     if (q && !`${c.nombre_comercio} ${c.cif_nif} ${c.email}`.toLowerCase().includes(q)) return false;
     return true;
   });
 
   const el = document.getElementById('tabla-comercios');
   const notaSaturados = filtroCom === 'saturados' ? ` (≥${umbralSaturacionFree} días saturado)` : '';
-  if (!lista.length) { el.innerHTML = `<div class="empty">No se encontraron comercios${notaSaturados}</div>`; return; }
+  const notaSeguidores = (minSeguidores !== null && !Number.isNaN(minSeguidores)) ? ` · más de ${minSeguidores} seguidores` : '';
+  if (!lista.length) { el.innerHTML = `<div class="empty">No se encontraron comercios${notaSaturados}${notaSeguidores}</div>`; return; }
 
   el.innerHTML = `
     <div style="padding:8px 20px;font-size:0.78rem;color:var(--text-2);border-bottom:1px solid var(--border);">
       ${lista.length} comercio${lista.length !== 1 ? 's' : ''}
-      ${filtroCom !== 'todos' ? ` · filtro: <strong>${filtroCom}</strong>${notaSaturados}` : ''}
+      ${filtroCom !== 'todos' ? ` · filtro: <strong>${filtroCom}</strong>${notaSaturados}` : ''}${notaSeguidores}
     </div>
     <table>
       <thead><tr><th>Comercio</th><th>Categoría</th><th>Plan</th><th>Vencimiento</th><th>Stripe</th><th style="text-align:center;">Boosts 4h</th><th style="text-align:center;">Boosts 24h</th><th style="text-align:center;">Seguidores</th><th style="text-align:center;">Siguiendo</th><th>Registro</th><th>Acciones</th></tr></thead>

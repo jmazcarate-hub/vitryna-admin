@@ -192,12 +192,15 @@
       <div class="table-card">
         <div class="table-header">
           <div class="card-title">Todos los comercios</div>
-          <div class="search-box">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input type="text" id="search-comercios" placeholder="Buscar por nombre, CIF, email...">
+          <div style="display:flex;gap:10px;align-items:center;">
+            <div class="search-box">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="text" id="search-comercios" placeholder="Buscar por nombre, CIF, email...">
+            </div>
+            <input type="number" id="min-seguidores-comercios" placeholder="Mín. seguidores" min="0" style="width:130px;padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-size:0.85rem;">
           </div>
         </div>
-        <div style="padding:0 20px 8px;font-size:0.75rem;color:var(--text-3);">Busca por nombre del negocio, CIF/NIF o email. "Vencen pronto" = 7 días o menos para que caduque el plan. Los chips Bajas y Retención muestran un listado aparte con su propia consulta — mientras están activos, la búsqueda y el resto de filtros no se aplican.</div>
+        <div style="padding:0 20px 8px;font-size:0.75rem;color:var(--text-3);">Busca por nombre del negocio, CIF/NIF o email, y/o filtra por un mínimo de seguidores. "Vencen pronto" = 7 días o menos para que caduque el plan. Los chips Bajas y Retención muestran un listado aparte con su propia consulta — mientras están activos, la búsqueda y el resto de filtros no se aplican.</div>
         <div class="filter-bar" id="filtros-comercios">
           <div class="filter-chip active" data-filter="todos">Todos</div>
           <div class="filter-chip" data-filter="free">Free</div>
