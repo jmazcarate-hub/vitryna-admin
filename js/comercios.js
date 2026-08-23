@@ -129,6 +129,7 @@ function renderComercios() {
     if (q && !`${c.nombre_comercio} ${c.cif_nif} ${c.email}`.toLowerCase().includes(q)) return false;
     return true;
   });
+  lista.sort((a, b) => (b.seguidores_count || 0) - (a.seguidores_count || 0));
 
   const el = document.getElementById('tabla-comercios');
   const notaSaturados = filtroCom === 'saturados' ? ` (≥${umbralSaturacionFree} días saturado)` : '';
