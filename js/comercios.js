@@ -305,6 +305,14 @@ async function abrirModalComercio(id) {
 function cerrarModalComercio() {
   document.getElementById('modal-comercio').classList.remove('open');
   comercioModalId = null;
+  // Refrescar aquí, no en cada acción del modal por separado -- ajustarBoosts
+  // y toggleRegalo dejan el modal abierto tras actuar (para poder repetir la
+  // acción sin reabrir), así que su cambio no llegaba nunca a la tabla de
+  // atrás hasta cerrar. Las demás acciones (cambiar plan, renovar, piloto,
+  // eliminar) ya llamaban a renderComercios() por su cuenta antes de esto --
+  // llamarlo aquí también es inofensivo (incluida la comprobación por si el
+  // filtro de bajas/retención está activo, que usa una tabla distinta).
+  if (filtroCom !== 'bajas' && filtroCom !== 'retencion') renderComercios();
 }
 
 // Campo manual, sin ninguna lógica automática detrás -- el admin lo marca a
