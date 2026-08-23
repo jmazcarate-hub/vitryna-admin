@@ -15,8 +15,8 @@ body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--t
 #login-screen { position: fixed; inset: 0; background: var(--sidebar-bg); display: flex; align-items: center; justify-content: center; z-index: 1000; }
 .login-card { background: var(--surface); border-radius: 24px; padding: 48px 40px; width: 100%; max-width: 400px; box-shadow: var(--shadow-lg); }
 .login-logo { display: flex; align-items: center; gap: 12px; margin-bottom: 32px; }
-.login-logo-icon { width: 48px; height: 48px; background: var(--blue); border-radius: 12px; overflow: hidden; }
-.login-logo-text { font-size: 1.4rem; font-weight: 700; }
+.login-logo-icon { width: 65px; height: 65px; }
+.login-logo-text { font-family: 'Bricolage Grotesque', sans-serif; font-size: 1.4rem; font-weight: 800; letter-spacing: -0.03em; }
 .login-logo-sub { font-size: 0.75rem; color: var(--text-2); margin-top: 1px; }
 .login-title { font-size: 1.5rem; font-weight: 700; margin-bottom: 6px; }
 .login-sub { font-size: 0.9rem; color: var(--text-2); margin-bottom: 32px; }
@@ -32,8 +32,8 @@ body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--t
 #sidebar { width: 240px; min-width: 240px; background: var(--sidebar-bg); height: 100vh; display: flex; flex-direction: column; position: fixed; left: 0; top: 0; bottom: 0; z-index: 100; }
 .sidebar-header { padding: 24px 20px 20px; border-bottom: 1px solid rgba(255,255,255,0.06); }
 .sidebar-logo { display: flex; align-items: center; gap: 10px; }
-.sidebar-logo-icon { width: 36px; height: 36px; background: var(--blue); border-radius: 9px; overflow: hidden; }
-.sidebar-logo-text { color: white; font-weight: 700; font-size: 1.05rem; }
+.sidebar-logo-icon { width: 49px; height: 49px; }
+.sidebar-logo-text { font-family: 'Bricolage Grotesque', sans-serif; color: white; font-weight: 800; font-size: 1.05rem; letter-spacing: -0.03em; }
 .sidebar-logo-badge { font-size: 0.6rem; font-weight: 600; background: var(--orange); color: white; padding: 2px 6px; border-radius: 4px; margin-left: auto; }
 .sidebar-nav { flex: 1; padding: 16px 12px; overflow-y: auto; }
 .nav-section-title { font-size: 0.65rem; font-weight: 600; color: rgba(255,255,255,0.25); letter-spacing: 0.08em; text-transform: uppercase; padding: 0 8px; margin: 16px 0 6px; }

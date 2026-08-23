@@ -414,7 +414,7 @@ function renderDetalleCaptacion(id) {
 
   if (c.es_comercio_existente && c.comercio_cuenta_previa) {
     huboSenal = true;
-    html += bloqueSenal('La cuenta de comercio ya existía antes de la captación', true, 'Ese negocio ya estaba registrado en Vitryna antes de que este captador recogiera el email en la calle.');
+    html += bloqueSenal('La cuenta de comercio ya existía antes de la captación', true, 'Ese negocio ya estaba registrado en vitryna antes de que este captador recogiera el email en la calle.');
   }
 
   if (!huboSenal) html += `<div style="font-size:0.85rem;color:var(--text-2);padding:8px 0;">Sin ninguna señal de aviso.</div>`;
@@ -640,7 +640,7 @@ function descargarLiquidacionPDF(nombreCap, rango, lista, total) {
   @media print { body { padding: 0; } }
 </style></head>
 <body>
-  <h1>Vitryna — Liquidación de ${escapeHtml(nombreCap)}</h1>
+  <h1>vitryna — Liquidación de ${escapeHtml(nombreCap)}</h1>
   <div class="sub">Período: ${escapeHtml(rango)} · ${lista.length} captación${lista.length !== 1 ? 'es' : ''}</div>
   <table>
     <thead><tr><th>Email</th><th>Fecha y hora</th><th style="text-align:right;">Prima</th><th>Aviso</th></tr></thead>

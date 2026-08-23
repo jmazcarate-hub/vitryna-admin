@@ -134,7 +134,7 @@ async function loadConfig() {
       </div>
 
       <div class="config-section">
-        <div class="config-section-title">Datos del emisor (Vitryna)</div>
+        <div class="config-section-title">Datos del emisor (vitryna)</div>
         <div class="config-section-desc">Aparecen como emisor en todas las facturas generadas</div>
         <div class="config-block">
           <div class="config-field"><div class="config-field-info"><div class="config-field-label">Razón social</div></div><input type="text" class="config-input wide" id="cfg-razon-social" value="${e.razon_social || ''}"></div>
