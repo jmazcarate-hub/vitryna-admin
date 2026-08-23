@@ -12,20 +12,32 @@ async function loadComercios() {
     ]);
     todosComercios = snap.docs.map(d => ({ id: d.id, ...d.data() }));
 
-    // Leer amigos en batches de 30 (límite whereIn) en lugar de N queries individuales
-    const ids = todosComercios.map(c => c.id);
-    const chunks = [];
-    for (let i = 0; i < ids.length; i += 30) chunks.push(ids.slice(i, i + 30));
-    const usuariosSnaps = await Promise.all(
-      chunks.map(chunk =>
-        db.collection('usuarios').where(firebase.firestore.FieldPath.documentId(), 'in', chunk).get()
-      )
-    );
-    const seguidosMap = {};
-    usuariosSnaps.forEach(s => s.docs.forEach(doc => {
-      seguidosMap[doc.id] = (doc.data()?.amigos || []).length;
-    }));
-    todosComercios.forEach(c => { c.seguidos_count = seguidosMap[c.id] || 0; });
+    // Una única lectura completa de usuarios, reutilizada para dos cosas:
+    // 1) seguidos_count (a quién sigue este comercio -- su propio doc)
+    // 2) el desglose de quién LE sigue a él, separando vecino de comercio.
+    // toggleAmigo trata a ambos tipos como "seguidores" indistintamente para
+    // seguidores_count (ver CLAUDE.md, es deliberado para ese contador), pero
+    // aquí interesa justo lo contrario: la idea es premiar a los comercios
+    // con más seguidores VECINOS reales, no a los que acumulan cruces entre
+    // comercios -- así que hace falta el desglose, no el agregado.
+    const usuariosSnap = await db.collection('usuarios').get();
+    const usuariosById = {};
+    usuariosSnap.docs.forEach(doc => { usuariosById[doc.id] = doc.data(); });
+    todosComercios.forEach(c => { c.seguidos_count = (usuariosById[c.id]?.amigos || []).length; });
+
+    const seguidoresVecinoMap = {};
+    const seguidoresComercioMap = {};
+    usuariosSnap.docs.forEach(doc => {
+      const data = doc.data();
+      (data.amigos || []).forEach(comercioId => {
+        if (data.rol === 'vecino') seguidoresVecinoMap[comercioId] = (seguidoresVecinoMap[comercioId] || 0) + 1;
+        else if (data.rol === 'comercio') seguidoresComercioMap[comercioId] = (seguidoresComercioMap[comercioId] || 0) + 1;
+      });
+    });
+    todosComercios.forEach(c => {
+      c.seguidores_vecino = seguidoresVecinoMap[c.id] || 0;
+      c.seguidores_comercio = seguidoresComercioMap[c.id] || 0;
+    });
 
     // Comercios free saturados — candidatos a upsell. avisos_cont es un
     // contador vivo con tope duro en free, así que un umbral instantáneo
@@ -125,24 +137,29 @@ function renderComercios() {
     if (filtroCom === 'con-boosts24h' && !((c.boosts_24h || 0) > 0)) return false;
     if (filtroCom === 'saturados'     && !c.saturado) return false;
     if (filtroCom === 'sin-verificar' && c.email_verificado !== false) return false;
-    if (minSeguidores !== null && !Number.isNaN(minSeguidores) && (c.seguidores_count || 0) <= minSeguidores) return false;
+    // Filtra por seguidores VECINOS, no por el agregado -- la idea de este
+    // filtro es encontrar comercios con alcance real entre vecinos, no
+    // comercios que se siguen entre sí.
+    if (minSeguidores !== null && !Number.isNaN(minSeguidores) && (c.seguidores_vecino || 0) < minSeguidores) return false;
     if (q && !`${c.nombre_comercio} ${c.cif_nif} ${c.email}`.toLowerCase().includes(q)) return false;
     return true;
   });
-  lista.sort((a, b) => (b.seguidores_count || 0) - (a.seguidores_count || 0));
+  lista.sort((a, b) => (b.seguidores_vecino || 0) - (a.seguidores_vecino || 0));
 
   const el = document.getElementById('tabla-comercios');
   const notaSaturados = filtroCom === 'saturados' ? ` (≥${umbralSaturacionFree} días saturado)` : '';
-  const notaSeguidores = (minSeguidores !== null && !Number.isNaN(minSeguidores)) ? ` · más de ${minSeguidores} seguidores` : '';
+  const notaSeguidores = (minSeguidores !== null && !Number.isNaN(minSeguidores)) ? ` · al menos ${minSeguidores} seguidores vecinos` : '';
   if (!lista.length) { el.innerHTML = `<div class="empty">No se encontraron comercios${notaSaturados}${notaSeguidores}</div>`; return; }
 
   el.innerHTML = `
     <div style="padding:8px 20px;font-size:0.78rem;color:var(--text-2);border-bottom:1px solid var(--border);">
       ${lista.length} comercio${lista.length !== 1 ? 's' : ''}
       ${filtroCom !== 'todos' ? ` · filtro: <strong>${filtroCom}</strong>${notaSaturados}` : ''}${notaSeguidores}
+      · ordenado por seguidores vecinos
     </div>
-    <table>
-      <thead><tr><th>Comercio</th><th>Categoría</th><th>Plan</th><th>Vencimiento</th><th>Stripe</th><th style="text-align:center;">Boosts 4h</th><th style="text-align:center;">Boosts 24h</th><th style="text-align:center;">Seguidores</th><th style="text-align:center;">Siguiendo</th><th>Registro</th><th>Acciones</th></tr></thead>
+    <div style="overflow-x:auto;">
+    <table style="min-width:1100px;">
+      <thead><tr><th>Comercio</th><th>Categoría</th><th>Plan</th><th>Vencimiento</th><th>Stripe</th><th style="text-align:center;">Boosts 4h</th><th style="text-align:center;">Boosts 24h</th><th style="text-align:center;">Seg. vecinos</th><th style="text-align:center;">Seg. comercios</th><th style="text-align:center;">Siguiendo</th><th>Registro</th><th style="text-align:center;">Regalo</th><th>Acciones</th></tr></thead>
       <tbody>${lista.map(c => {
         const plan = c.plan_suscripcion || 'free';
         const vi = plan !== 'free' ? vencInfo(c.plan_hasta) : { texto: '—', clase: '' };
@@ -159,13 +176,16 @@ function renderComercios() {
           <td>${stripeTag}</td>
           <td style="text-align:center;">${badgeBoost(c.boosts_4h, 'orange')}</td>
           <td style="text-align:center;">${badgeBoost(c.boosts_24h, 'blue')}</td>
-          <td style="text-align:center;font-size:0.85rem;">${c.seguidores_count || 0}</td>
+          <td style="text-align:center;font-size:0.85rem;font-weight:600;">${c.seguidores_vecino || 0}</td>
+          <td style="text-align:center;font-size:0.85rem;color:var(--text-2);">${c.seguidores_comercio || 0}</td>
           <td style="text-align:center;font-size:0.85rem;">${c.seguidos_count || 0}</td>
           <td style="font-size:0.8rem;color:var(--text-2)">${formatDate(c.creado_en)}</td>
+          <td style="text-align:center;"><input type="checkbox" ${c.regalo_entregado ? 'checked' : ''} onchange="toggleRegalo('${c.id}', this.checked)" title="Regalo entregado"></td>
           <td><button class="btn-sm" onclick="abrirModalComercio('${c.id}')">Gestionar</button></td>
         </tr>`;
       }).join('')}</tbody>
-    </table>`;
+    </table>
+    </div>`;
 }
 
 // ── MODAL COMERCIO ──
@@ -184,8 +204,9 @@ async function abrirModalComercio(id) {
   document.getElementById('mc-barrio').textContent = c.barrio || '—';
   document.getElementById('mc-dir').textContent    = c.direccion || '—';
   document.getElementById('mc-reg').textContent        = formatDate(c.creado_en);
-  document.getElementById('mc-seguidores').textContent = c.seguidores_count || 0;
+  document.getElementById('mc-seguidores').textContent = `${c.seguidores_vecino || 0} vecinos · ${c.seguidores_comercio || 0} comercios`;
   document.getElementById('mc-siguiendo').textContent  = c.seguidos_count   || 0;
+  document.getElementById('mc-regalo').checked = !!c.regalo_entregado;
 
   const plan = c.plan_suscripcion || 'free';
   const tieneStripe = !!c.ultimo_pago_stripe;
@@ -284,6 +305,23 @@ async function abrirModalComercio(id) {
 function cerrarModalComercio() {
   document.getElementById('modal-comercio').classList.remove('open');
   comercioModalId = null;
+}
+
+// Campo manual, sin ninguna lógica automática detrás -- el admin lo marca a
+// mano cuando entrega el regalo a un comercio premiado por seguidores.
+async function toggleRegalo(id, checked) {
+  try {
+    await db.collection('comercios').doc(id).update({ regalo_entregado: checked });
+    const idx = todosComercios.findIndex(x => x.id === id);
+    if (idx >= 0) todosComercios[idx].regalo_entregado = checked;
+    if (comercioModalId === id) {
+      const mcRegalo = document.getElementById('mc-regalo');
+      if (mcRegalo) mcRegalo.checked = checked;
+    }
+    toast(checked ? 'Marcado como regalo entregado' : 'Desmarcado', 'success');
+  } catch (e) {
+    toast('Error al actualizar: ' + e.message, 'error');
+  }
 }
 
 async function ajustarBoosts(signo) {
