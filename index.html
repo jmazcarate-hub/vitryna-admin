@@ -89,6 +89,10 @@
       <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 7 0 0114 0v1"/><path d="M17 3.13a4 4 0 010 7.75M21 21v-1a6 6 0 00-4-5.66"/></svg>
       Captadores
     </a>
+    <a class="nav-item" data-section="redirecciones">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg>
+      Redirecciones QR
+    </a>
     <div class="nav-section-title">Finanzas</div>
     <a class="nav-item" data-section="finanzas">
       <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
@@ -426,6 +430,21 @@
       </div>
     </div>
 
+    <!-- REDIRECCIONES QR/NFC -->
+    <div class="section" id="section-redirecciones">
+      <div class="table-card">
+        <div class="table-header">
+          <div class="card-title">Códigos de redirección (tarjetas QR/NFC)</div>
+        </div>
+        <div class="filter-bar" id="filtros-redirecciones">
+          <div class="filter-chip active" data-filter="todos">Todos</div>
+          <div class="filter-chip" data-filter="libres">Libres</div>
+          <div class="filter-chip" data-filter="asignados">Asignados</div>
+        </div>
+        <div id="contenedor-redirecciones"><div class="spinner"></div></div>
+      </div>
+    </div>
+
     <!-- FINANZAS -->
     <div class="section" id="section-finanzas">
       <div class="card"><div class="card-header"><div class="card-title">Ingresos estimados del piloto</div></div><div id="finanzas-content"><div class="spinner"></div></div></div>
@@ -661,6 +680,43 @@
     <div class="modal-footer">
       <button class="btn-secondary" onclick="cerrarModalColab()">Cancelar</button>
       <button class="btn-primary" id="btn-guardar-colab" onclick="guardarColaborador()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL REDIRECCIÓN QR/NFC -->
+<div class="modal-overlay" id="modal-redireccion">
+  <div class="modal">
+    <div class="modal-header">
+      <div><div class="modal-title" id="redir-modal-titulo">sec_0001</div><div class="modal-sub">Código de tarjeta QR/NFC</div></div>
+      <button class="modal-close" onclick="cerrarModalRedireccion()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field-group">
+        <label>Comercio</label>
+        <input type="text" id="redir-comercio" placeholder="Nombre del comercio (todavía sin lista real, escribir a mano)">
+      </div>
+      <div class="field-group">
+        <label>Tipo</label>
+        <select id="redir-tipo">
+          <option value="resena_google">Reseña de Google</option>
+          <option value="descarga_app">Descarga de la app</option>
+          <option value="otro">Otro</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label>URL de destino</label>
+        <input type="url" id="redir-url" placeholder="https://search.google.com/local/writereview?placeid=...">
+        <div style="font-size:0.73rem;color:var(--text-3);margin-top:4px;">Vacío = el código muestra la página de aviso en vez de redirigir.</div>
+      </div>
+      <div class="field-group">
+        <label>Estado</label>
+        <select id="redir-activo"><option value="true">Activo</option><option value="false">Inactivo (temporalmente desactivado)</option></select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="cerrarModalRedireccion()">Cancelar</button>
+      <button class="btn-primary" id="btn-guardar-redireccion" onclick="guardarRedireccion()">Guardar</button>
     </div>
   </div>
 </div>
@@ -926,6 +982,6 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 </script>
 
-<script src="js/auth.js?v=10"></script>
+<script src="js/auth.js?v=11"></script>
 </body>
 </html>
