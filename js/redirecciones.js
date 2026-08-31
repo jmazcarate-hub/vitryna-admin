@@ -1,11 +1,31 @@
 let todasRedirecciones = [];
+let comerciosParaRedir = [];
 let filtroRedir = 'todos';
 let redirEditSlug = null;
+
+function nombreComercioRedir(id) {
+  if (!id) return null;
+  const c = comerciosParaRedir.find(x => x.id === id);
+  return c ? c.nombre_comercio : id; // si ya no existe, se muestra el id crudo en vez de nada
+}
+
+async function cargarComerciosParaRedir() {
+  const snap = await db.collection('comercios').get();
+  comerciosParaRedir = snap.docs
+    .map(d => ({ id: d.id, nombre_comercio: d.data().nombre_comercio || '(sin nombre)' }))
+    .sort((a, b) => a.nombre_comercio.localeCompare(b.nombre_comercio));
+  const select = document.getElementById('redir-comercio');
+  select.innerHTML = '<option value="">— Sin asignar —</option>' +
+    comerciosParaRedir.map(c => `<option value="${c.id}">${escapeHtml(c.nombre_comercio)}</option>`).join('');
+}
 
 async function loadRedirecciones() {
   document.getElementById('contenedor-redirecciones').innerHTML = '<div class="spinner"></div>';
   try {
-    const snap = await db.collection('redirecciones').orderBy('slug').get();
+    const [snap] = await Promise.all([
+      db.collection('redirecciones').orderBy('slug').get(),
+      cargarComerciosParaRedir(),
+    ]);
     todasRedirecciones = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     renderRedirecciones();
     if (!document.getElementById('filtros-redirecciones')._bound) {
@@ -44,7 +64,7 @@ function renderRedirecciones() {
         const sinAsignar = !r.url_destino;
         return `<tr>
           <td style="font-family:monospace;font-size:0.85rem;">${escapeHtml(r.slug)}</td>
-          <td>${r.comercio_id ? escapeHtml(r.comercio_id) : '<span style="color:var(--text-3);">Sin asignar</span>'}</td>
+          <td>${r.comercio_id ? escapeHtml(nombreComercioRedir(r.comercio_id)) : '<span style="color:var(--text-3);">Sin asignar</span>'}</td>
           <td style="font-size:0.8rem;color:var(--text-2)">${escapeHtml(r.tipo) || '—'}</td>
           <td style="font-size:0.78rem;color:var(--text-2);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${r.url_destino ? escapeHtml(r.url_destino) : ''}">${r.url_destino ? escapeHtml(r.url_destino) : '—'}</td>
           <td style="text-align:center;"><input type="checkbox" ${r.activo !== false ? 'checked' : ''} onchange="toggleActivoRedireccion('${r.id}', this.checked)" title="Activo"></td>
