@@ -72,8 +72,11 @@ async function loadFinanzas() {
         tasas.push((meses[i].valor - meses[i - 1].valor) / meses[i - 1].valor);
       }
     }
+    // Con una sola tasa (2 meses con datos), un único mes atípico se eleva a
+    // la 12 y da una cifra absurda -- exigir al menos 2 tasas (3 meses
+    // seguidos con datos) para que la media sea mínimamente representativa.
     let proyeccion = null;
-    if (tasas.length > 0) {
+    if (tasas.length > 1) {
       const tasaMedia = tasas.reduce((a, b) => a + b, 0) / tasas.length;
       proyeccion = { tasaMedia, proyectado: parseFloat(mrr) * Math.pow(1 + tasaMedia, 12) };
     }
