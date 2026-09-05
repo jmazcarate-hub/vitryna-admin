@@ -1,6 +1,13 @@
 let todosComercios = [];
 let filtroCom = 'todos';
 let umbralSaturacionFree = 10;
+// Tope del Plan Pionero, leído de config/parametros.pionero_plan_hasta en
+// loadComercios() (editable desde Configuración) — el valor de aquí solo es
+// el fallback si el campo aún no existe en Firestore.
+let fechaLimitePionero = new Date('2026-12-31T23:59:59Z');
+function fechaLimitePioneroTexto() {
+  return fechaLimitePionero.toLocaleDateString('es-ES', { day: '2-digit', month: 'long', year: 'numeric', timeZone: 'UTC' });
+}
 
 async function loadComercios() {
   document.getElementById('tabla-comercios').innerHTML = '<div class="spinner"></div>';
@@ -47,6 +54,8 @@ async function loadComercios() {
     // de alta (no tiene sentido comprobar antes de que existiera) — y se
     // marca "saturado" si ese total llega al umbral configurado
     // (config/parametros.dias_saturacion_free).
+    const pioneroPlanHasta = paramSnap.data()?.pionero_plan_hasta;
+    if (pioneroPlanHasta) fechaLimitePionero = pioneroPlanHasta.toDate ? pioneroPlanHasta.toDate() : new Date(pioneroPlanHasta);
     const limitePubsFree = paramSnap.data()?.limite_pubs_free ?? 2;
     const diasVidaPub = paramSnap.data()?.dias_vida_publicacion ?? 7;
     const ventanaSaturacionDias = paramSnap.data()?.dias_saturacion_free ?? 10;
@@ -261,7 +270,7 @@ async function abrirModalComercio(id) {
           </button>` : ''}
           <button class="btn-secondary" style="width:100%;text-align:left;padding:11px 16px;display:flex;align-items:center;gap:10px;border-color:var(--orange);" onclick="activarPilotoComercio()">
             <span style="font-size:1rem;line-height:1;">🚀</span>
-            <span style="color:var(--orange);font-weight:500;">Piloto — hasta <strong>31 Dic 2026</strong></span>
+            <span style="color:var(--orange);font-weight:500;">Piloto — hasta <strong>${fechaLimitePioneroTexto()}</strong></span>
           </button>
         </div>`;
     }
@@ -460,7 +469,7 @@ async function renovarPlanComercio() {
         <div style="font-size:0.83rem;color:var(--text-2);margin-bottom:16px;">${escapeHtml(c.nombre_comercio)} · ${planNombre}</div>
         <div style="display:flex;flex-direction:column;gap:8px;">
           <button data-res="renovar" class="btn-primary" style="padding:11px;">Renovar (+30 días)</button>
-          <button data-res="piloto" class="btn-secondary" style="padding:11px;border-color:var(--orange);color:var(--orange);">🚀 Piloto hasta 31 Dic 2026</button>
+          <button data-res="piloto" class="btn-secondary" style="padding:11px;border-color:var(--orange);color:var(--orange);">🚀 Piloto hasta ${fechaLimitePioneroTexto()}</button>
           <button data-res="cancel" class="btn-secondary" style="padding:11px;">Cancelar</button>
         </div>
       </div>`;
@@ -477,7 +486,7 @@ async function renovarPlanComercio() {
 
   try {
     if (opcion === 'piloto') {
-      const hasta = new Date('2026-12-31T23:59:59Z');
+      const hasta = fechaLimitePionero;
       await db.collection('comercios').doc(comercioModalId).update({
         plan_hasta: firebase.firestore.Timestamp.fromDate(hasta),
         estado_pago: true,
@@ -488,7 +497,7 @@ async function renovarPlanComercio() {
         todosComercios[idx].plan_hasta = firebase.firestore.Timestamp.fromDate(hasta);
         todosComercios[idx].subscription_cancelada = false;
       }
-      toast('Piloto activo hasta el 31 de Diciembre de 2026', 'success');
+      toast(`Piloto activo hasta el ${fechaLimitePioneroTexto()}`, 'success');
     } else {
       // +30 días desde hoy o desde plan_hasta si está vigente
       const ph = c.plan_hasta ? (c.plan_hasta.toDate ? c.plan_hasta.toDate() : new Date(c.plan_hasta)) : new Date();
@@ -512,7 +521,7 @@ async function renovarPlanComercio() {
 }
 
 async function activarPilotoComercio() {
-  if (!comercioModalId || !confirm('¿Activar plan piloto hasta el 31 de Diciembre de 2026?')) return;
+  if (!comercioModalId || !confirm(`¿Activar plan piloto hasta el ${fechaLimitePioneroTexto()}?`)) return;
   const c = todosComercios.find(x => x.id === comercioModalId);
   // Bloquear si tiene Stripe activo (pago real o reserva/suscripción en curso)
   if (c && (c.ultimo_pago_stripe || c.stripe_subscription_id) && (c.plan_suscripcion === 'pro' || c.plan_suscripcion === 'multi')) {
@@ -520,7 +529,7 @@ async function activarPilotoComercio() {
     return;
   }
   try {
-    const hasta = new Date('2026-12-31T23:59:59Z');
+    const hasta = fechaLimitePionero;
     await db.collection('comercios').doc(comercioModalId).update({
       plan_suscripcion: 'pro',
       plan_hasta: firebase.firestore.Timestamp.fromDate(hasta),
@@ -533,7 +542,7 @@ async function activarPilotoComercio() {
       todosComercios[idx].plan_hasta = firebase.firestore.Timestamp.fromDate(hasta);
       todosComercios[idx].subscription_cancelada = false;
     }
-    toast('Piloto activo hasta el 31 de Diciembre de 2026', 'success');
+    toast(`Piloto activo hasta el ${fechaLimitePioneroTexto()}`, 'success');
     cerrarModalComercio();
     renderComercios();
   } catch (e) { toast('Error al activar piloto', 'error'); }

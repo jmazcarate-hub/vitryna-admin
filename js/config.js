@@ -51,6 +51,10 @@ async function loadConfig() {
             <div class="config-field-info"><div class="config-field-label">Umbral Multi-Barrio</div><div class="config-field-desc">Nº mínimo de comercios con el mismo CIF en Pro/Multi para activar (o mantener) el plan Multi-Barrio</div></div>
             <input type="number" class="config-input" id="cfg-umbral-multi" value="${p.umbral_multi ?? 5}" min="2" max="50">
           </div>
+          <div class="config-field">
+            <div class="config-field-info"><div class="config-field-label">Vencimiento Plan Pionero</div><div class="config-field-desc">Tope del Pro gratis para pioneros, y del periodo de prueba general (30 días o hasta esta fecha, lo que llegue antes). Al retrasarse el lanzamiento, cambiar aquí no requiere tocar código ni republicar la app.</div></div>
+            <input type="date" class="config-input" id="cfg-pionero-hasta" value="${fechaInputValue(p.pionero_plan_hasta)}">
+          </div>
         </div>
       </div>
 
@@ -231,6 +235,11 @@ function floatOrDefault(valor, porDefecto) {
   const n = parseFloat(valor);
   return Number.isNaN(n) ? porDefecto : n;
 }
+// Formatea un Timestamp de Firestore como 'YYYY-MM-DD' (UTC) para un <input type="date">
+function fechaInputValue(timestamp) {
+  const d = timestamp?.toDate ? timestamp.toDate() : new Date('2026-12-31T23:59:59Z');
+  return d.toISOString().slice(0, 10);
+}
 
 async function guardarConfig() {
   try {
@@ -242,6 +251,12 @@ async function guardarConfig() {
       dias_saturacion_free: intOrDefault(document.getElementById('cfg-dias-saturacion').value, 10),
       dias_saturacion_email_pro: intOrDefault(document.getElementById('cfg-dias-saturacion-email').value, 21),
       umbral_multi:          intOrDefault(document.getElementById('cfg-umbral-multi').value, 5),
+      pionero_plan_hasta:    (() => {
+        const v = document.getElementById('cfg-pionero-hasta').value; // 'YYYY-MM-DD'
+        if (!v) return firebase.firestore.Timestamp.fromDate(new Date('2026-12-31T23:59:59Z'));
+        const [y, m, d] = v.split('-').map(Number);
+        return firebase.firestore.Timestamp.fromDate(new Date(Date.UTC(y, m - 1, d, 23, 59, 59)));
+      })(),
       stripe_price_pro:          document.getElementById('cfg-price-pro').value.trim(),
       stripe_price_multi:        document.getElementById('cfg-price-multi').value.trim(),
       stripe_price_boost4h_5:    document.getElementById('cfg-price-b4h-5').value.trim(),
