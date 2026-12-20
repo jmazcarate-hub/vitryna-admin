@@ -165,7 +165,7 @@ function renderGrupoComercioSpam(comercioId, grupo) {
         <div style="display:flex;align-items:center;gap:10px;">
           ${yaEnviado ? `<span style="font-size:0.75rem;color:var(--green)">✓ Aviso enviado ${formatDate(yaEnviado)}</span>` : ''}
           <button class="btn-sm" ${tieneEmail ? '' : 'disabled title="Sin email registrado"'}
-            onclick="enviarAvisoSpam('${comercioId}', this)">
+            onclick="enviarAvisoSpam(${jsArg(comercioId)}, this)">
             ${yaEnviado ? 'Reenviar aviso' : 'Enviar aviso'}
           </button>
         </div>
@@ -237,8 +237,8 @@ function renderFilaIncidenciaSpam(inc) {
     </td>
     <td>${motivos}</td>
     <td style="white-space:nowrap;">
-      <button class="btn-sm" onclick="marcarRevisadoSpam('${actual.id}', this)" title="No es spam de verdad — no volverá a salir en este listado">No es spam</button>
-      <button class="btn-sm danger" onclick="eliminarPubSpam('${actual.id}', this)">Eliminar nueva</button>
+      <button class="btn-sm" onclick="marcarRevisadoSpam(${jsArg(actual.id)}, this)" title="No es spam de verdad — no volverá a salir en este listado">No es spam</button>
+      <button class="btn-sm danger" onclick="eliminarPubSpam(${jsArg(actual.id)}, this)">Eliminar nueva</button>
     </td>
   </tr>`;
 }

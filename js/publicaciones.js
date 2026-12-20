@@ -108,7 +108,7 @@ function renderPubs() {
           <td style="font-size:0.8rem;" title="${fechaCompleta}">${tiempo}</td>
           <td style="font-family:'DM Mono',monospace;font-size:0.8rem">${p.vistas || 0}</td>
           <td style="font-family:'DM Mono',monospace;font-size:0.8rem">${p.clics || 0}</td>
-          <td><button class="btn-sm danger" onclick="eliminarPub('${p.id}')">Eliminar</button></td>
+          <td><button class="btn-sm danger" onclick="eliminarPub(${jsArg(p.id)})">Eliminar</button></td>
         </tr>`;
       }).join('')}</tbody>
     </table>`;

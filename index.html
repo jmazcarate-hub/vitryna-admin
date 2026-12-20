@@ -7,7 +7,7 @@
   <title>vitryna Admin</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&family=Bricolage+Grotesque:wght@700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=4">
+  <link rel="stylesheet" href="css/styles.css?v=5">
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
   <style>
     @media print {
@@ -38,12 +38,39 @@
       <div class="login-logo-icon"><img src="https://firebasestorage.googleapis.com/v0/b/mi-barrio-vivo-ba557.firebasestorage.app/o/brand%2Ficon.png?alt=media&token=f5317c2f-2f05-43c3-b376-5a15364adbd2" style="width:100%;height:100%;object-fit:contain"></div>
       <div><div class="login-logo-text">vitryna</div><div class="login-logo-sub">Panel de control</div></div>
     </div>
-    <div class="login-title">Acceso administrador</div>
-    <div class="login-sub">Introduce tus credenciales para continuar</div>
-    <div class="form-group"><label>Email</label><input type="email" id="login-email" placeholder="admin@vitryna.app" autocomplete="email"></div>
-    <div class="form-group"><label>Contraseña</label><input type="password" id="login-pass" placeholder="••••••••" autocomplete="current-password"></div>
-    <button class="btn-login" id="btn-login">Entrar</button>
-    <div class="login-error" id="login-error"></div>
+    <!-- Formulario real (no divs sueltos) con name + autocomplete estándar:
+         es lo que usan Chrome, Safari, 1Password, Bitwarden... para ofrecer
+         rellenar y guardar la credencial. "username" (no "email") es el
+         token que los gestores emparejan con current-password. -->
+    <form id="login-form" method="post" action="#" autocomplete="on">
+      <div class="login-title">Acceso administrador</div>
+      <div class="login-sub">Introduce tus credenciales para continuar</div>
+      <div class="form-group"><label for="login-email">Email</label><input type="email" id="login-email" name="username" placeholder="admin@vitryna.app" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
+      <div class="form-group"><label for="login-pass">Contraseña</label>
+        <div class="pass-wrap"><input type="password" id="login-pass" name="password" placeholder="••••••••" autocomplete="current-password" required><button type="button" class="pass-ver" data-target="login-pass" aria-label="Mostrar contraseña">Ver</button></div>
+      </div>
+      <button type="submit" class="btn-login" id="btn-login">Entrar</button>
+      <div class="login-error" id="login-error"></div>
+    </form>
+
+    <!-- Cambio obligatorio si la contraseña actual no cumple la política.
+         autocomplete="new-password" + passwordrules hacen que el gestor del
+         navegador sugiera una contraseña que ya cumple los requisitos, y el
+         campo username oculto le dice a qué cuenta asociar la nueva. -->
+    <form id="cambio-pass-form" method="post" action="#" style="display:none;">
+      <div class="login-title">Actualiza tu contraseña</div>
+      <div class="login-sub">Tu contraseña actual no cumple la política de seguridad del panel. Elige una nueva para continuar; lo más cómodo es aceptar la que te sugiera tu gestor de contraseñas.</div>
+      <input type="email" id="cambio-username" name="username" autocomplete="username" style="display:none;" readonly>
+      <div class="form-group"><label for="cambio-pass">Nueva contraseña</label>
+        <div class="pass-wrap"><input type="password" id="cambio-pass" name="new-password" autocomplete="new-password" minlength="14" passwordrules="minlength: 14; required: lower; required: upper; required: digit; required: special;" required><button type="button" class="pass-ver" data-target="cambio-pass" aria-label="Mostrar contraseña">Ver</button></div>
+      </div>
+      <div class="form-group"><label for="cambio-pass2">Repite la contraseña</label><input type="password" id="cambio-pass2" name="confirm-password" autocomplete="new-password" required></div>
+      <ul class="pass-reglas" id="pass-reglas"></ul>
+      <button type="button" class="pass-sugerir" id="btn-sugerir-pass">Generar una contraseña segura</button>
+      <button type="submit" class="btn-login" id="btn-cambio-pass">Guardar y entrar</button>
+      <button type="button" class="pass-cancelar" id="btn-cambio-cancelar">Cancelar y salir</button>
+      <div class="login-error" id="cambio-error"></div>
+    </form>
   </div>
 </div>
 
@@ -982,6 +1009,6 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 </script>
 
-<script src="js/auth.js?v=11"></script>
+<script src="js/auth.js?v=13"></script>
 </body>
 </html>

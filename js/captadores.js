@@ -99,7 +99,7 @@ function renderRosterCaptadores() {
         <td style="white-space:nowrap;">
           <button class="btn-sm" onclick="abrirModalCaptador('${c.id}')">Editar</button>
           <button class="btn-sm" onclick="resetPinCaptadorUI('${c.id}')">Resetear PIN</button>
-          <button class="btn-sm" onclick="eliminarCaptadorUI('${c.id}', '${escapeHtml(c.nombre || c.id)}')">Eliminar</button>
+          <button class="btn-sm" onclick="eliminarCaptadorUI(${jsArg(c.id)}, ${jsArg(c.nombre || c.id)})">Eliminar</button>
         </td>
       </tr>`).join('')}</tbody>
     </table>
@@ -246,7 +246,13 @@ async function decidirPrimaUI(id, decision) {
 // regla comodín (match /{document=**}) -- ambas reglas se evalúan con OR,
 // así que no hace falta una Cloud Function para esto, igual que
 // toggleActivoCaptador() ya escribe directo con el SDK del cliente.
-async function eliminarCaptacionUI(id, email) {
+// Auditoría 20/12/2026: antes recibía el email como segundo argumento del
+// onclick, escapado con escapeHtml -- que no protege dentro de un atributo
+// JS. El email lo escribe el captador, así que podía inyectar código que se
+// ejecutaba con la sesión del admin al pulsar "Eliminar". Ahora solo viaja el
+// ID y el email se busca aquí.
+async function eliminarCaptacionUI(id) {
+  const email = (todasCaptaciones.find((c) => c.id === id) || {}).email || id;
   if (!confirm(`¿Borrar la captación de "${email}"? No se puede deshacer.`)) return;
   try {
     await db.collection('captaciones').doc(id).delete();
@@ -486,8 +492,8 @@ function renderCaptaciones() {
           <td>${motivosSospechaHtml(c)}</td>
           <td style="font-size:0.85rem;">${primaTexto} ${decisionTag}</td>
           <td style="white-space:nowrap;">
-            <button class="btn-sm" onclick="abrirDetalleCaptacion('${c.id}')">Detalle</button>
-            <button class="btn-sm" onclick="eliminarCaptacionUI('${c.id}', '${escapeHtml(c.email)}')">Eliminar</button>
+            <button class="btn-sm" onclick="abrirDetalleCaptacion(${jsArg(c.id)})">Detalle</button>
+            <button class="btn-sm" onclick="eliminarCaptacionUI(${jsArg(c.id)})">Eliminar</button>
           </td>
         </tr>`;
       }).join('')}</tbody>
