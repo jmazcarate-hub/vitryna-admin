@@ -12,12 +12,25 @@ function fechaLimitePioneroTexto() {
 async function loadComercios() {
   document.getElementById('tabla-comercios').innerHTML = '<div class="spinner"></div>';
   try {
-    const [snap, paramSnap, pubsSnap] = await Promise.all([
+    const [snap, paramSnap, pubsSnap, privSnap] = await Promise.all([
       db.collection('comercios').orderBy('creado_en', 'desc').get(),
       db.collection('config').doc('parametros').get(),
       db.collection('Publicaciones').get(),
+      // cif_nif vive en comercios/{uid}/privado/fiscal desde la auditoría del
+      // 20/12/2026 -- una sola lectura de todos (admin, regla comodín) y se
+      // cruza por uid; fallback al doc principal para los aún sin migrar.
+      db.collectionGroup('privado').get(),
     ]);
-    todosComercios = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const cifPorUid = {};
+    privSnap.docs.forEach(d => {
+      const padre = d.ref.parent.parent;
+      if (d.id === 'fiscal' && padre && d.data().cif_nif) cifPorUid[padre.id] = d.data().cif_nif;
+    });
+    todosComercios = snap.docs.map(d => {
+      const c = { id: d.id, ...d.data() };
+      if (cifPorUid[d.id]) c.cif_nif = cifPorUid[d.id];
+      return c;
+    });
 
     // Una única lectura completa de usuarios, reutilizada para dos cosas:
     // 1) seguidos_count (a quién sigue este comercio -- su propio doc)
